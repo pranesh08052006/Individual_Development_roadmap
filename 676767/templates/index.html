@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDP Learning Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; background: #fafafa; color: #2d3748; line-height: 1.6; }
+        
+        /* Top Bar */
+        .topbar { position: fixed; top: 0; left: 0; right: 0; height: 65px; background: #ffffff; border-bottom: 3px solid #f7b731; z-index: 1000; display: flex; align-items: center; padding: 0 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .topbar-brand { display: flex; align-items: center; gap: 12px; font-size: 1.4rem; font-weight: 700; color: #1a202c; }
+        .topbar-brand span { font-size: 1.8rem; }
+        
+        /* Sidebar */
+        .sidebar { position: fixed; left: 0; top: 65px; width: 280px; height: calc(100vh - 65px); background: #ffffff; border-right: 1px solid #e2e8f0; padding: 30px 0; overflow-y: auto; z-index: 999; }
+        .sidebar-section { margin-bottom: 30px; padding: 0 20px; }
+        .sidebar-title { font-size: 0.75rem; font-weight: 700; color: #a0aec0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+        .nav-item { padding: 12px 20px; margin: 0 10px 5px 10px; color: #4a5568; cursor: pointer; border-radius: 6px; display: flex; align-items: center; gap: 12px; font-size: 0.95rem; transition: all 0.15s; }
+        .nav-item:hover { background: #f7fafc; color: #1a202c; }
+        .nav-item.active { background: #fffbf0; color: #1a202c; font-weight: 600; border-left: 3px solid #f7b731; }
+        .nav-icon { font-size: 1.1rem; width: 20px; }
+        
+        /* Main Content */
+        .main-content { margin-left: 280px; margin-top: 65px; padding: 30px; min-height: calc(100vh - 65px); }
+        
+        /* Page Header */
+        .page-header { margin-bottom: 30px; }
+        .page-title { font-size: 1.75rem; font-weight: 700; color: #1a202c; margin-bottom: 8px; }
+        .page-subtitle { color: #718096; font-size: 0.95rem; }
+        
+        /* Sections */
+        .section { display: none; }
+        .section.active { display: block; }
+        
+        /* Cards */
+        .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 25px; margin-bottom: 25px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .card-header { font-size: 1.1rem; font-weight: 600; color: #1a202c; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #f7b731; }
+        
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #4a5568; font-size: 0.9rem; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 14px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 0.95rem; color: #2d3748; background: #ffffff; transition: border-color 0.15s; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #f7b731; box-shadow: 0 0 0 3px rgba(247, 183, 49, 0.1); }
+        .btn { padding: 12px 28px; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+        .btn-primary { background: #f7b731; color: #1a202c; }
+        .btn-primary:hover { background: #f5a623; }
+        
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; text-align: center; }
+        .stat-value { font-size: 2.25rem; font-weight: 700; color: #1a202c; margin-bottom: 5px; }
+        .stat-label { font-size: 0.85rem; color: #718096; font-weight: 500; }
+        .stat-sublabel { font-size: 0.75rem; color: #a0aec0; margin-top: 3px; }
+        
+        /* Dashboard Metrics */
+        .dashboard-metrics { margin-bottom: 30px; }
+        .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; }
+        .metric-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; }
+        .metric-card.highlight { background: #fffbf0; border: 2px solid #f7b731; }
+        .metric-icon { font-size: 2rem; margin-bottom: 10px; }
+        .metric-title { font-size: 0.85rem; color: #718096; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-value { font-size: 1.8rem; font-weight: 700; color: #1a202c; margin-bottom: 5px; }
+        .metric-detail { font-size: 0.85rem; color: #718096; }
+        .readiness-bar { background: #e2e8f0; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+        .readiness-fill { height: 100%; background: linear-gradient(90deg, #f7b731, #f5a623); transition: width 0.5s ease; }
+        
+        /* Skill Chips */
+        .skills-panel { margin-bottom: 20px; }
+        .skill-chip { display: inline-block; padding: 8px 16px; margin: 5px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+        .skill-chip.known { background: #d4edda; border: 2px solid #28a745; color: #155724; }
+        .skill-chip.missing { background: #fff3cd; border: 2px solid #f7b731; color: #856404; cursor: pointer; position: relative; }
+        .skill-chip.missing:hover { background: #fffbf0; border-color: #f5a623; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(247, 183, 49, 0.3); }
+        .skill-chip.missing:active { transform: translateY(0); }
+        
+        /* Skill Topics Panel */
+        .skill-topics-panel { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, margin 0.3s ease; margin: 0; }
+        .skill-topics-panel.open { max-height: 500px; margin-top: 15px; }
+        .topics-card { background: rgba(255, 251, 240, 0.5); border: 1px solid #f7b731; border-radius: 8px; padding: 15px; }
+        .topics-list-items { list-style: none; padding: 0; }
+        .topics-list-items li { padding: 8px 0; padding-left: 25px; position: relative; color: #4a5568; font-size: 0.9rem; border-bottom: 1px solid rgba(247, 183, 49, 0.2); }
+        .topics-list-items li:last-child { border-bottom: none; }
+        .topics-list-items li::before { content: '✓'; position: absolute; left: 0; color: #f7b731; font-weight: 700; }
+        
+        /* PDF Download Button */
+        .btn-pdf { background: linear-gradient(135deg, #f7b731, #f5a623); color: #1a202c; padding: 14px 32px; border: none; border-radius: 12px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: all 0.3s; box-shadow: 0 4px 15px rgba(247, 183, 49, 0.4); margin: 20px 0; }
+        .btn-pdf:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(247, 183, 49, 0.6); }
+        .btn-pdf::before { content: '📄 '; }
+        
+        .difficulty-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 15px; }
+        .difficulty-card { background: #fafafa; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; text-align: center; }
+        .difficulty-card .count { font-size: 2rem; font-weight: 700; color: #f7b731; }
+        .difficulty-card .label { font-size: 0.85rem; color: #718096; margin-top: 5px; }
+        
+        /* Skills Overview */
+        .skills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .skill-card { background: #fffbf0; border: 2px solid #f7b731; border-radius: 8px; padding: 15px; text-align: center; }
+        .skill-name { font-weight: 600; color: #1a202c; margin-bottom: 8px; }
+        .skill-topics { font-size: 0.85rem; color: #718096; }
+        
+        /* Week Accordion */
+        .week-accordion { border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 15px; overflow: hidden; background: #ffffff; }
+        .week-header { padding: 20px 25px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fafafa; border-bottom: 1px solid #e2e8f0; transition: background 0.15s; }
+        .week-header:hover { background: #f7fafc; }
+        .week-header.active { background: #fffbf0; border-left: 4px solid #f7b731; }
+        .week-title-group { display: flex; align-items: center; gap: 15px; }
+        .week-number { background: #f7b731; color: #1a202c; padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
+        .week-meta { display: flex; gap: 20px; align-items: center; }
+        .week-meta-item { font-size: 0.85rem; color: #718096; display: flex; align-items: center; gap: 6px; }
+        .week-toggle { color: #a0aec0; font-size: 1.2rem; transition: transform 0.2s; }
+        .week-toggle.open { transform: rotate(180deg); }
+        .week-body { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+        .week-body.open { max-height: 2000px; }
+        .week-content { padding: 25px; }
+        
+        /* Week Sections */
+        .week-section { margin-bottom: 25px; }
+        .week-section:last-child { margin-bottom: 0; }
+        .week-section-title { font-size: 0.95rem; font-weight: 700; color: #1a202c; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .week-section-title::before { content: ''; width: 4px; height: 16px; background: #f7b731; border-radius: 2px; }
+        
+        /* Topics List */
+        .topics-list { background: #fafafa; border-radius: 6px; padding: 15px; }
+        .topic-item { padding: 12px 0; border-bottom: 1px solid #e2e8f0; display: grid; grid-template-columns: 180px 1fr 100px; gap: 15px; align-items: start; }
+        .topic-item:last-child { border-bottom: none; }
+        .topic-skill { font-weight: 600; color: #f7b731; font-size: 0.9rem; }
+        .topic-content { color: #4a5568; font-size: 0.9rem; }
+        .topic-time { color: #a0aec0; font-size: 0.85rem; text-align: right; }
+        
+        /* Info Box */
+        .info-box { background: #fffbf0; border-left: 4px solid #f7b731; padding: 15px 18px; border-radius: 4px; color: #4a5568; font-size: 0.9rem; line-height: 1.6; }
+        
+        /* Objectives List */
+        .objectives-list { list-style: none; }
+        .objectives-list li { padding: 10px 0; padding-left: 25px; position: relative; color: #4a5568; font-size: 0.9rem; }
+        .objectives-list li::before { content: '✓'; position: absolute; left: 0; color: #f7b731; font-weight: 700; }
+        
+        /* Progress Bar */
+        .progress-container { background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-bar { height: 100%; background: #f7b731; width: 0%; transition: width 0.3s; }
+        
+        /* Breadcrumb */
+        .breadcrumb { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; font-size: 0.85rem; color: #718096; }
+        .breadcrumb-item { display: flex; align-items: center; gap: 8px; }
+        .breadcrumb-separator { color: #cbd5e0; }
+        
+        /* Hidden */
+        .hidden { display: none; }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .form-grid { grid-template-columns: 1fr; }
+            .topic-item { grid-template-columns: 1fr; gap: 8px; }
+            .topic-time { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="topbar-brand">
+            <span>📚</span>
+            <div>Individual Development Plan Platform</div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-section">
+            <div class="sidebar-title">Navigation</div>
+            <div class="nav-item active" onclick="showSection('dashboard')">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+            </div>
+            <div class="nav-item" onclick="showSection('configure')">
+                <span class="nav-icon">⚙️</span>
+                <span>Configure Plan</span>
+            </div>
+            <div class="nav-item" onclick="showSection('roadmap')">
+                <span class="nav-icon">🗓️</span>
+                <span>Learning Roadmap</span>
+            </div>
+            <div class="nav-item" onclick="showSection('skills')">
+                <span class="nav-icon">🎯</span>
+                <span>Skills Overview</span>
+            </div>
+        </div>
+        <div class="sidebar-section">
+            <div class="sidebar-title">Quick Stats</div>
+            <div style="padding: 15px; background: #fafafa; margin: 0 10px; border-radius: 6px; font-size: 0.85rem; color: #718096;">
+                <div style="margin-bottom: 8px;"><strong style="color: #1a202c;" id="sidebarWeeks">-</strong> Total Weeks</div>
+                <div style="margin-bottom: 8px;"><strong style="color: #1a202c;" id="sidebarSkills">-</strong> Skills</div>
+                <div><strong style="color: #1a202c;" id="sidebarTopics">-</strong> Topics/Week</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        
+        <!-- Dashboard Section -->
+        <div class="section active" id="dashboard">
+            <div class="page-header">
+                <div class="page-title">Dashboard</div>
+                <div class="page-subtitle">Overview of your personalized learning journey</div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Generate Your Learning Plan</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Current Role</label>
+                        <input type="text" id="currentRole" placeholder="e.g., Junior Developer">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Role</label>
+                        <select id="targetRole">
+                            <option value="Software Developer">Software Developer</option>
+                            <option value="Data Scientist">Data Scientist</option>
+                            <option value="DevOps Engineer">DevOps Engineer</option>
+                            <option value="Full Stack Developer">Full Stack Developer</option>
+                            <option value="ML Engineer">ML Engineer</option>
+                            <option value="Cloud Architect">Cloud Architect</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Experience Level</label>
+                        <select id="experienceLevel">
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Daily Time Commitment (hours)</label>
+                        <input type="number" id="hoursPerDay" value="2" min="1" max="8">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Current Skills (comma-separated, optional)</label>
+                        <input type="text" id="knownSkills" placeholder="e.g., Python, JavaScript, HTML">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="generatePlan()">Generate Personalized Plan</button>
+            </div>
+
+            <div id="dashboardMetrics" class="hidden">
+                <div class="dashboard-metrics">
+                    <div class="card">
+                        <div class="card-header">Career Readiness Dashboard</div>
+                        <div class="metrics-grid">
+                            <div class="metric-card">
+                                <div class="metric-icon">🎯</div>
+                                <div class="metric-title">Skill Gap</div>
+                                <div class="metric-value"><span id="missingSkills">-</span> / <span id="totalRequired">-</span></div>
+                                <div class="metric-detail">Skills to learn</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-icon">⏱️</div>
+                                <div class="metric-title">Time Commitment</div>
+                                <div class="metric-value"><span id="learningWeeks">-</span> weeks</div>
+                                <div class="metric-detail"><span id="dailyHours">-</span> hours per day</div>
+                            </div>
+                            <div class="metric-card highlight">
+                                <div class="metric-icon">📊</div>
+                                <div class="metric-title">Readiness Score</div>
+                                <div class="metric-value"><span id="readinessScore">-</span>%</div>
+                                <div class="metric-detail">For <span id="targetRoleDisplay">-</span></div>
+                                <div class="readiness-bar">
+                                    <div class="readiness-fill" id="readinessFill" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Current Skills Panel -->
+                        <div class="card skills-panel" id="knownSkillsPanel" style="display: none;">
+                            <div class="card-header">✅ Your Current Skills</div>
+                            <div id="knownSkillsChips"></div>
+                        </div>
+                        
+                        <!-- Missing Skills Panel -->
+                        <div class="card skills-panel" id="missingSkillsPanel" style="display: none;">
+                            <div class="card-header">📚 Skills You Need to Learn</div>
+                            <div id="missingSkillsChips"></div>
+                        </div>
+                        
+                        <!-- Difficulty Breakdown -->
+                        <div class="card" id="difficultyPanel" style="display: none;">
+                            <div class="card-header">📊 Difficulty Breakdown</div>
+                            <div class="difficulty-grid">
+                                <div class="difficulty-card">
+                                    <div class="count" id="beginnerCount">0</div>
+                                    <div class="label">Beginner</div>
+                                </div>
+                                <div class="difficulty-card">
+                                    <div class="count" id="intermediateCount">0</div>
+                                    <div class="label">Intermediate</div>
+                                </div>
+                                <div class="difficulty-card">
+                                    <div class="count" id="advancedCount">0</div>
+                                    <div class="label">Advanced</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dashboardStats" class="hidden">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statWeeks">-</div>
+                        <div class="stat-label">Total Weeks</div>
+                        <div class="stat-sublabel">Learning Duration</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statSkills">-</div>
+                        <div class="stat-label">Skills</div>
+                        <div class="stat-sublabel">To Master</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statTopics">-</div>
+                        <div class="stat-label">Topics/Week</div>
+                        <div class="stat-sublabel">Learning Pace</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statHours">-</div>
+                        <div class="stat-label">Hours/Day</div>
+                        <div class="stat-sublabel">Time Commitment</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configure Section -->
+        <div class="section" id="configure">
+            <div class="breadcrumb">
+                <div class="breadcrumb-item">Home</div>
+                <span class="breadcrumb-separator">›</span>
+                <div class="breadcrumb-item">Configure Plan</div>
+            </div>
+            <div class="page-header">
+                <div class="page-title">Configure Learning Plan</div>
+                <div class="page-subtitle">Customize your learning parameters</div>
+            </div>
+            <div class="card">
+                <div class="card-header">Learning Parameters</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Current Role</label>
+                        <input type="text" id="currentRole2" placeholder="e.g., Junior Developer">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Role</label>
+                        <select id="targetRole2">
+                            <option value="Software Developer">Software Developer</option>
+                            <option value="Data Scientist">Data Scientist</option>
+                            <option value="DevOps Engineer">DevOps Engineer</option>
+                            <option value="Full Stack Developer">Full Stack Developer</option>
+                            <option value="ML Engineer">ML Engineer</option>
+                            <option value="Cloud Architect">Cloud Architect</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Experience Level</label>
+                        <select id="experienceLevel2">
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Daily Time Commitment (hours)</label>
+                        <input type="number" id="hoursPerDay2" value="2" min="1" max="8">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="generatePlan()">Generate Plan</button>
+            </div>
+        </div>
+
+        <!-- Roadmap Section -->
+        <div class="section" id="roadmap">
+            <div class="breadcrumb">
+                <div class="breadcrumb-item">Home</div>
+                <span class="breadcrumb-separator">›</span>
+                <div class="breadcrumb-item">Learning Roadmap</div>
+            </div>
+            <div class="page-header">
+                <div class="page-title">Weekly Learning Roadmap</div>
+                <div class="page-subtitle">Detailed week-by-week breakdown of your learning journey</div>
+            </div>
+            <button id="downloadPdfBtn" class="btn-pdf hidden" onclick="downloadPDF()">Download Weekly Roadmap (PDF)</button>
+            <div id="roadmapContent">
+                <div class="card">
+                    <p style="color: #718096; text-align: center; padding: 40px;">Generate a plan to view your roadmap</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skills Section -->
+        <div class="section" id="skills">
+            <div class="breadcrumb">
+                <div class="breadcrumb-item">Home</div>
+                <span class="breadcrumb-separator">›</span>
+                <div class="breadcrumb-item">Skills Overview</div>
+            </div>
+            <div class="page-header">
+                <div class="page-title">Skills Overview</div>
+                <div class="page-subtitle">Recommended skills for your career path</div>
+            </div>
+            <div id="skillsContent">
+                <div class="card">
+                    <p style="color: #718096; text-align: center; padding: 40px;">Generate a plan to view recommended skills</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentData = null;
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.closest('.nav-item').classList.add('active');
+        }
+        
+        // Helper function to show section by ID without event (for programmatic navigation)
+        function showSectionById(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Activate corresponding nav item
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                if (item.textContent.includes('Learning Roadmap') && sectionId === 'roadmap') {
+                    item.classList.add('active');
+                } else if (item.textContent.includes('Dashboard') && sectionId === 'dashboard') {
+                    item.classList.add('active');
+                } else if (item.textContent.includes('Configure Plan') && sectionId === 'configure') {
+                    item.classList.add('active');
+                } else if (item.textContent.includes('Skills Overview') && sectionId === 'skills') {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        async function generatePlan() {
+            // Read from both Dashboard and Configure Plan forms (whichever has values)
+            const currentRole = document.getElementById('currentRole').value || document.getElementById('currentRole2').value;
+            const targetRole = document.getElementById('targetRole').value || document.getElementById('targetRole2').value;
+            const experienceLevel = document.getElementById('experienceLevel').value || document.getElementById('experienceLevel2').value;
+            const hoursPerDay = document.getElementById('hoursPerDay').value || document.getElementById('hoursPerDay2').value;
+            const knownSkills = document.getElementById('knownSkills').value;
+            
+            // Call backend API to generate plan
+            const response = await fetch('/api/recommend', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    current_role: currentRole,
+                    target_role: targetRole,
+                    experience_level: experienceLevel,
+                    hours_per_day: hoursPerDay,
+                    known_skills: knownSkills
+                })
+            });
+            
+            currentData = await response.json();
+            displayResults(currentData);
+            
+            // Show success feedback and navigate to roadmap if on Configure page
+            const configureSection = document.getElementById('configure');
+            if (configureSection.classList.contains('active')) {
+                // Navigate to roadmap to show the generated plan
+                showSectionById('roadmap');
+            }
+        }
+        
+        function displayResults(data) {
+            // Update sidebar stats
+            document.getElementById('sidebarWeeks').textContent = data.total_weeks;
+            document.getElementById('sidebarSkills').textContent = data.recommended_skills.length;
+            document.getElementById('sidebarTopics').textContent = data.topics_per_week;
+            
+            // Update dashboard metrics (if available)
+            if (data.dashboard) {
+                document.getElementById('missingSkills').textContent = data.dashboard.missing_skills_count;
+                document.getElementById('totalRequired').textContent = data.dashboard.total_required_skills;
+                document.getElementById('learningWeeks').textContent = data.dashboard.total_learning_weeks;
+                document.getElementById('dailyHours').textContent = data.dashboard.daily_hours;
+                document.getElementById('readinessScore').textContent = data.dashboard.readiness_percentage;
+                document.getElementById('targetRoleDisplay').textContent = data.dashboard.target_role;
+                document.getElementById('readinessFill').style.width = data.dashboard.readiness_percentage + '%';
+                document.getElementById('dashboardMetrics').classList.remove('hidden');
+                
+                // Display known skills chips
+                if (data.dashboard.known_skills && data.dashboard.known_skills.length > 0) {
+                    const knownChips = document.getElementById('knownSkillsChips');
+                    knownChips.innerHTML = data.dashboard.known_skills.map(skill => 
+                        `<span class="skill-chip known">${skill}</span>`
+                    ).join('');
+                    document.getElementById('knownSkillsPanel').style.display = 'block';
+                }
+                
+                // Display missing skills chips with interactive topics
+                if (data.dashboard.missing_skills && data.dashboard.missing_skills.length > 0) {
+                    const missingChips = document.getElementById('missingSkillsChips');
+                    let html = '';
+                    
+                    data.dashboard.missing_skills.forEach((skill, index) => {
+                        const skillId = `skill-${index}`;
+                        const topics = data.dashboard.missing_skills_with_topics[skill] || [];
+                        
+                        html += `
+                            <div style="display: inline-block; margin: 5px;">
+                                <span class="skill-chip missing" onclick="toggleSkillTopics('${skillId}')">
+                                    ${skill} ▼
+                                </span>
+                                <div id="${skillId}" class="skill-topics-panel">
+                                    <div class="topics-card">
+                                        <strong style="color: #1a202c; display: block; margin-bottom: 10px;">Topics to Learn:</strong>
+                                        <ul class="topics-list-items">
+                                            ${topics.map(topic => `<li>${topic}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    missingChips.innerHTML = html;
+                    document.getElementById('missingSkillsPanel').style.display = 'block';
+                }
+                
+                // Display difficulty breakdown
+                if (data.dashboard.difficulty_breakdown) {
+                    document.getElementById('beginnerCount').textContent = data.dashboard.difficulty_breakdown.beginner_count;
+                    document.getElementById('intermediateCount').textContent = data.dashboard.difficulty_breakdown.intermediate_count;
+                    document.getElementById('advancedCount').textContent = data.dashboard.difficulty_breakdown.advanced_count;
+                    document.getElementById('difficultyPanel').style.display = 'block';
+                }
+            }
+            
+            // Update dashboard stats
+            document.getElementById('statWeeks').textContent = data.total_weeks;
+            document.getElementById('statSkills').textContent = data.recommended_skills.length;
+            document.getElementById('statTopics').textContent = data.topics_per_week;
+            document.getElementById('statHours').textContent = data.user_profile.hours_per_day;
+            document.getElementById('dashboardStats').classList.remove('hidden');
+            
+            // Update skills overview
+            updateSkillsOverview(data);
+            
+            // Update roadmap
+            updateRoadmap(data);
+        }
+        
+        function updateSkillsOverview(data) {
+            const skillsContent = document.getElementById('skillsContent');
+            const skillCounts = {};
+            
+            data.weekly_timetable.forEach(week => {
+                week.topics.forEach(topic => {
+                    skillCounts[topic.skill] = (skillCounts[topic.skill] || 0) + 1;
+                });
+            });
+            
+            let html = '<div class="card"><div class="card-header">Recommended Skills</div><div class="skills-grid">';
+            data.recommended_skills.forEach(skill => {
+                html += `
+                    <div class="skill-card">
+                        <div class="skill-name">${skill}</div>
+                        <div class="skill-topics">${skillCounts[skill] || 0} topics</div>
+                    </div>
+                `;
+            });
+            html += '</div></div>';
+            skillsContent.innerHTML = html;
+        }
+        
+        function updateRoadmap(data) {
+            const roadmapContent = document.getElementById('roadmapContent');
+            let html = '';
+            
+            data.weekly_timetable.forEach(week => {
+                const skillsThisWeek = [...new Set(week.topics.map(t => t.skill))];
+                const estimatedHours = week.topics.length * 3;
+                
+                html += `
+                    <div class="week-accordion">
+                        <div class="week-header" onclick="toggleWeek(this)">
+                            <div class="week-title-group">
+                                <div class="week-number">Week ${week.week}</div>
+                                <div class="week-meta">
+                                    <div class="week-meta-item">
+                                        <span>📚</span>
+                                        <span>${week.topics.length} topics</span>
+                                    </div>
+                                    <div class="week-meta-item">
+                                        <span>⏱️</span>
+                                        <span>~${estimatedHours}h</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="week-toggle">▼</span>
+                        </div>
+                        <div class="week-body">
+                            <div class="week-content">
+                                <div class="week-section">
+                                    <div class="week-section-title">Why This Week Matters</div>
+                                    <div class="info-box">${week.explanation}</div>
+                                </div>
+                                
+                                <div class="week-section">
+                                    <div class="week-section-title">Skills Covered This Week</div>
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                        ${skillsThisWeek.map(skill => `<span style="background: #fffbf0; border: 2px solid #f7b731; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">${skill}</span>`).join('')}
+                                    </div>
+                                </div>
+                                
+                                <div class="week-section">
+                                    <div class="week-section-title">Learning Topics</div>
+                                    <div class="topics-list">
+                                        ${week.topics.map(topic => `
+                                            <div class="topic-item">
+                                                <div class="topic-skill">${topic.skill}</div>
+                                                <div class="topic-content">${topic.topic}</div>
+                                                <div class="topic-time">~3 hours</div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                                
+                                <div class="week-section">
+                                    <div class="week-section-title">What You'll Be Able To Do</div>
+                                    <ul class="objectives-list">
+                                        ${week.topics.map(topic => `<li>Apply ${topic.topic.split(',')[0].toLowerCase()} in practical scenarios</li>`).join('')}
+                                    </ul>
+                                </div>
+                                
+                                <div class="week-section">
+                                    <div class="week-section-title">Progress Tracker</div>
+                                    <div style="font-size: 0.85rem; color: #718096; margin-bottom: 8px;">0 of ${week.topics.length} topics completed</div>
+                                    <div class="progress-container">
+                                        <div class="progress-bar" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            roadmapContent.innerHTML = html;
+            
+            // Show PDF download button
+            document.getElementById('downloadPdfBtn').classList.remove('hidden');
+        }
+        
+        function toggleWeek(header) {
+            const body = header.nextElementSibling;
+            const toggle = header.querySelector('.week-toggle');
+            const isOpen = body.classList.contains('open');
+            
+            document.querySelectorAll('.week-body').forEach(b => b.classList.remove('open'));
+            document.querySelectorAll('.week-toggle').forEach(t => t.classList.remove('open'));
+            document.querySelectorAll('.week-header').forEach(h => h.classList.remove('active'));
+            
+            if (!isOpen) {
+                body.classList.add('open');
+                toggle.classList.add('open');
+                header.classList.add('active');
+            }
+        }
+        
+        function toggleSkillTopics(skillId) {
+            const panel = document.getElementById(skillId);
+            panel.classList.toggle('open');
+        }
+        
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            let yPos = 20;
+            const pageHeight = doc.internal.pageSize.height;
+            const margin = 20;
+            
+            // Title
+            doc.setFontSize(18);
+            doc.setFont(undefined, 'bold');
+            doc.text('Personalized Individual Development Plan (IDP)', margin, yPos);
+            yPos += 15;
+            
+            // User Details
+            if (currentData && currentData.user_profile) {
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Target Role: ${currentData.user_profile.target_role}`, margin, yPos);
+                yPos += 8;
+                doc.text(`Daily Learning Hours: ${currentData.user_profile.hours_per_day} hours`, margin, yPos);
+                yPos += 8;
+                doc.text(`Experience Level: ${currentData.user_profile.experience_level}`, margin, yPos);
+                yPos += 15;
+            }
+            
+            // Dashboard Summary
+            if (currentData && currentData.dashboard) {
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Dashboard Summary', margin, yPos);
+                yPos += 10;
+                
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Readiness: ${currentData.dashboard.readiness_percentage}%`, margin, yPos);
+                yPos += 7;
+                doc.text(`Known Skills: ${currentData.dashboard.known_skills.join(', ') || 'None'}`, margin, yPos);
+                yPos += 7;
+                doc.text(`Skills to Learn: ${currentData.dashboard.missing_skills.join(', ')}`, margin, yPos);
+                yPos += 7;
+                doc.text(`Total Learning Time: ${currentData.total_weeks} weeks`, margin, yPos);
+                yPos += 15;
+            }
+            
+            // Weekly Roadmap
+            if (currentData && currentData.weekly_timetable) {
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Weekly Learning Roadmap', margin, yPos);
+                yPos += 10;
+                
+                currentData.weekly_timetable.forEach(week => {
+                    // Check if we need a new page
+                    if (yPos > pageHeight - 40) {
+                        doc.addPage();
+                        yPos = 20;
+                    }
+                    
+                    doc.setFontSize(12);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(`Week ${week.week}`, margin, yPos);
+                    yPos += 8;
+                    
+                    doc.setFontSize(10);
+                    doc.setFont(undefined, 'normal');
+                    
+                    week.topics.forEach(topic => {
+                        if (yPos > pageHeight - 20) {
+                            doc.addPage();
+                            yPos = 20;
+                        }
+                        doc.text(`- ${topic.skill}: ${topic.topic}`, margin + 5, yPos);
+                        yPos += 6;
+                    });
+                    
+                    // Week explanation
+                    if (yPos > pageHeight - 20) {
+                        doc.addPage();
+                        yPos = 20;
+                    }
+                    doc.setFont(undefined, 'italic');
+                    const splitExplanation = doc.splitTextToSize(week.explanation, 170);
+                    doc.text(splitExplanation, margin + 5, yPos);
+                    yPos += splitExplanation.length * 6 + 10;
+                });
+            }
+            
+            // Save PDF
+            doc.save('IDP_Weekly_Roadmap.pdf');
+        }
+    </script>
+</body>
+</html>

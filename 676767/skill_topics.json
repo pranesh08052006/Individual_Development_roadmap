@@ -1,0 +1,56 @@
+{
+  "Machine Learning": [
+    "Introduction to ML, Types of ML",
+    "Supervised Learning, Regression",
+    "Classification Algorithms",
+    "Model Evaluation & Mini Project"
+  ],
+  "Statistics": [
+    "Mean, Median, Mode",
+    "Probability Basics",
+    "Distributions",
+    "Hypothesis Testing"
+  ],
+  "Python": [
+    "Python Basics, Variables, Data Types",
+    "Control Flow, Loops",
+    "Functions, Modules",
+    "OOP Concepts",
+    "File Handling, Exception Handling"
+  ],
+  "Data Structures": [
+    "Arrays, Linked Lists",
+    "Stacks, Queues",
+    "Trees, Binary Search Trees",
+    "Graphs, Hash Tables",
+    "Sorting & Searching Algorithms"
+  ],
+  "Web Development": [
+    "HTML, CSS Basics",
+    "JavaScript Fundamentals",
+    "Frontend Frameworks",
+    "Backend Development",
+    "Database Integration",
+    "Deployment & Hosting"
+  ],
+  "Cloud Computing": [
+    "Cloud Fundamentals, AWS Basics",
+    "EC2, S3 Services",
+    "Networking, Security",
+    "Serverless Architecture"
+  ],
+  "DevOps": [
+    "Version Control (Git)",
+    "CI/CD Pipelines",
+    "Docker, Containerization",
+    "Kubernetes Basics",
+    "Monitoring & Logging"
+  ],
+  "Database Management": [
+    "SQL Basics, Queries",
+    "Database Design, Normalization",
+    "Joins, Subqueries",
+    "NoSQL Databases",
+    "Performance Optimization"
+  ]
+}
